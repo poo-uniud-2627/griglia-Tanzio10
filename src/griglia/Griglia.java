@@ -13,33 +13,54 @@ import java.util.List;
  * Non cambiate le intestazioni dei metodi (nome, parametri, tipo restituito) né quella della classe.
  */
 public class Griglia<T> {
-    // scrivete qui i campi che vi servono
+    private final int righe;
+    private final int colonne;
+    /** Le caselle riga per riga: la casella (r, c) è in posizione r * colonne + c; null se è vuota. */
+    private final List<T> caselle;
 
     /**
      * Una griglia con tutte le caselle vuote. Se righe < 1 o colonne < 1 lancia IllegalArgumentException.
      */
     public Griglia(int righe, int colonne) {
-        // scrivete qui
+        if (righe < 1 || colonne < 1) {
+            throw new IllegalArgumentException("la griglia deve avere almeno 1 riga e 1 colonna, invece ha "
+                    + righe + " righe e " + colonne + " colonne");
+        }
+        this.righe = righe;
+        this.colonne = colonne;
+        this.caselle = new ArrayList<>();
+        for (int i = 0; i < righe * colonne; i++) {
+            caselle.add(null);
+        }
     }
 
     /** Quante righe ha la griglia. */
     public int getRighe() {
-        return 0; // scrivete qui
+        return righe;
     }
 
     /** Quante colonne ha la griglia. */
     public int getColonne() {
-        return 0; // scrivete qui
+        return colonne;
     }
 
     /** Vero se la casella (riga, colonna) è dentro la griglia. */
     public boolean isDentro(int riga, int colonna) {
-        return false; // scrivete qui
+        return riga >= 0 && riga < righe && colonna >= 0 && colonna < colonne;
+    }
+
+    /** La posizione della casella nella lista; lancia IllegalArgumentException se la casella è fuori. */
+    private int posizione(int riga, int colonna) {
+        if (!isDentro(riga, colonna)) {
+            throw new IllegalArgumentException("la casella (" + riga + ", " + colonna + ") è fuori dalla griglia "
+                    + righe + " x " + colonne);
+        }
+        return riga * colonne + colonna;
     }
 
     /** Il valore nella casella, null se è vuota. Se la casella è fuori lancia IllegalArgumentException. */
     public T get(int riga, int colonna) {
-        return null; // scrivete qui
+        return caselle.get(posizione(riga, colonna));
     }
 
     /**
@@ -47,22 +68,29 @@ public class Griglia<T> {
      * lancia IllegalArgumentException e non cambia niente.
      */
     public void metti(int riga, int colonna, T valore) {
-        // scrivete qui
+        int i = posizione(riga, colonna);
+        if (valore == null) {
+            throw new IllegalArgumentException("il valore non può essere null: per svuotare una casella c'è svuota");
+        }
+        caselle.set(i, valore);
     }
 
     /** Svuota la casella (se era già vuota non cambia niente). Se è fuori lancia IllegalArgumentException. */
     public void svuota(int riga, int colonna) {
-        // scrivete qui
+        caselle.set(posizione(riga, colonna), null);
     }
 
     /** Vero se la casella è vuota. Se è fuori lancia IllegalArgumentException. */
     public boolean isVuota(int riga, int colonna) {
-        return true; // scrivete qui
+        return caselle.get(posizione(riga, colonna)) == null;
     }
 
     /** Vero se nessuna casella è vuota. */
     public boolean isPiena() {
-        return false; // scrivete qui
+        for (T valore : caselle) {
+            if (valore == null) return false;
+        }
+        return true;
     }
 
     /**
@@ -71,7 +99,14 @@ public class Griglia<T> {
      * griglia. Se la riga è fuori lancia IllegalArgumentException.
      */
     public List<T> riga(int riga) {
-        return null; // scrivete qui
+        if (riga < 0 || riga >= righe) {
+            throw new IllegalArgumentException("la riga " + riga + " è fuori dalla griglia: ci sono " + righe + " righe");
+        }
+        List<T> valori = new ArrayList<>();
+        for (int c = 0; c < colonne; c++) {
+            valori.add(get(riga, c));
+        }
+        return valori;
     }
 
     /**
@@ -79,7 +114,14 @@ public class Griglia<T> {
      * per riga. Se la colonna è fuori lancia IllegalArgumentException.
      */
     public List<T> colonna(int colonna) {
-        return null; // scrivete qui
+        if (colonna < 0 || colonna >= colonne) {
+            throw new IllegalArgumentException("la colonna " + colonna + " è fuori dalla griglia: ci sono " + colonne + " colonne");
+        }
+        List<T> valori = new ArrayList<>();
+        for (int r = 0; r < righe; r++) {
+            valori.add(get(r, colonna));
+        }
+        return valori;
     }
 
     /**
@@ -88,7 +130,24 @@ public class Griglia<T> {
      * (righe - 1, colonne - 1) e quella da (0, colonne - 1) a (righe - 1, 0).
      */
     public List<List<T>> linee() {
-        return null; // scrivete qui
+        List<List<T>> tutte = new ArrayList<>();
+        for (int r = 0; r < righe; r++) {
+            tutte.add(riga(r));
+        }
+        for (int c = 0; c < colonne; c++) {
+            tutte.add(colonna(c));
+        }
+        if (righe == colonne) {
+            List<T> principale = new ArrayList<>();
+            List<T> secondaria = new ArrayList<>();
+            for (int i = 0; i < righe; i++) {
+                principale.add(get(i, i));
+                secondaria.add(get(i, colonne - 1 - i));
+            }
+            tutte.add(principale);
+            tutte.add(secondaria);
+        }
+        return tutte;
     }
 
     /**
@@ -99,7 +158,19 @@ public class Griglia<T> {
      * Esempio: in una Griglia<Segno>, tris() è il segno che ha fatto tris, o null se nessuno l'ha fatto.
      */
     public T tris() {
-        return null; // scrivete qui
+        for (List<T> linea : linee()) {
+            T primo = linea.get(0);
+            if (primo == null) continue;
+            boolean tuttiUguali = true;
+            for (T valore : linea) {
+                if (!primo.equals(valore)) {   // se valore è null, equals dà false: la casella è vuota
+                    tuttiUguali = false;
+                    break;
+                }
+            }
+            if (tuttiUguali) return primo;
+        }
+        return null;
     }
 
 
